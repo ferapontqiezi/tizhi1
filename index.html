@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>体质自测 | 25+精准调养</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #f8f5f0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif; min-height: 100vh; padding: 20px 16px; }
+        .app-container { max-width: 600px; margin: 0 auto; }
+        .page-card { background: #ffffff; border-radius: 48px; box-shadow: 0 20px 35px rgba(0, 0, 0, 0.05); padding: 32px 24px 40px; border: 1px solid #f0e4d4; transition: all 0.2s; }
+        /* 封面极简 */
+        .cover-title { font-size: 2.2rem; font-weight: 700; color: #2c3e2f; letter-spacing: -0.5px; text-align: center; margin-bottom: 16px; }
+        .cover-sub { text-align: center; color: #8b7a66; font-size: 0.9rem; margin-bottom: 40px; border-top: 1px solid #eee5db; padding-top: 20px; }
+        .btn-start, .btn-next, .btn-restart, .nav-btn.primary { background: #c1843c; color: white; border: none; width: 100%; padding: 16px; border-radius: 60px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: 0.2s; }
+        .btn-start:active, .btn-next:active { background: #9a5f2a; transform: scale(0.97); }
+        /* 表单 */
+        .info-group { margin-bottom: 28px; }
+        .info-label { font-weight: 600; color: #5e3e26; margin-bottom: 8px; display: block; }
+        .gender-group { display: flex; gap: 20px; margin-top: 6px; }
+        .gender-option { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        select, input[type="number"] { width: 100%; padding: 14px 16px; font-size: 1rem; border: 1px solid #e2d4c4; border-radius: 32px; background: #fefaf5; font-family: inherit; outline: none; }
+        /* 问卷 */
+        .progress-area { margin-bottom: 20px; }
+        .progress-bar-bg { background: #f0e2d2; border-radius: 30px; height: 8px; width: 100%; overflow: hidden; }
+        .progress-fill { background: #c1843c; width: 0%; height: 100%; border-radius: 30px; transition: width 0.3s; }
+        .q-counter { text-align: right; font-size: 0.75rem; color: #b6854b; margin-top: 6px; }
+        .question-text { font-size: 1.3rem; font-weight: 700; color: #4a2e1a; line-height: 1.35; margin: 20px 0 28px; text-align: center; }
+        .options-grid { display: flex; flex-direction: column; gap: 14px; margin-bottom: 35px; }
+        .opt-btn { background: #fefaf5; border: 1.5px solid #f0ddc4; border-radius: 80px; padding: 14px 20px; font-size: 1rem; font-weight: 500; color: #5e3e26; text-align: center; cursor: pointer; }
+        .opt-btn.active { background: #c1843c; border-color: #9b602e; color: white; }
+        .nav-buttons { display: flex; gap: 16px; margin-top: 10px; }
+        .nav-btn { flex: 1; background: #f3e9de; border: none; padding: 14px 0; border-radius: 60px; font-weight: 600; font-size: 0.95rem; cursor: pointer; color: #a5622e; }
+        /* 结果 */
+        .result-section { background: #fef9f2; border-radius: 28px; padding: 16px; margin: 18px 0; }
+        .result-section h4 { font-size: 1.1rem; color: #b46f35; margin-bottom: 10px; }
+        .product-tag { display: inline-block; background: #e7d5bc; border-radius: 40px; padding: 6px 16px; font-size: 0.8rem; font-weight: 600; color: #734c24; margin-right: 8px; margin-bottom: 10px; }
+        .hidden { display: none; }
+        .warning-toast { position: fixed; bottom: 30px; left: 20px; right: 20px; background: #ffe0b5; color: #b55b2c; padding: 12px; border-radius: 40px; text-align: center; font-size: 0.8rem; z-index: 999; }
+        footer { text-align: center; font-size: 0.7rem; color: #bc9a74; margin-top: 24px; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- 封面页 -->
+    <div id="coverPage" class="page-card">
+        <div class="cover-title">辨体质·调根本</div>
+        <div class="cover-sub">25+ 专属 · 精准调理方案</div>
+        <button id="startBtn" class="btn-start">开始自测 →</button>
+        <footer>中医九种体质｜个性化食养+内调</footer>
+    </div>
+
+    <!-- 基本信息页 -->
+    <div id="infoPage" class="page-card hidden">
+        <div style="text-align: center; margin-bottom: 32px;"><h2 style="font-size: 1.6rem; color:#4a2e1a;">📋 基本信息</h2><p style="color:#8b7a66;">用于生成更贴合的建议</p></div>
+        <div class="info-group"><div class="info-label">性别</div><div class="gender-group"><label class="gender-option"><input type="radio" name="gender" value="female"> 女性</label><label class="gender-option"><input type="radio" name="gender" value="male"> 男性</label></div></div>
+        <div class="info-group"><div class="info-label">年龄</div><input type="number" id="ageInput" placeholder="请输入周岁" min="18" max="100" value="30"></div>
+        <button id="infoNextBtn" class="btn-next">下一步 · 体质测评 →</button>
+    </div>
+
+    <!-- 问卷页 -->
+    <div id="quizPage" class="page-card hidden">
+        <div class="progress-area"><div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div><div class="q-counter"><span id="currentQNum">1</span> / <span id="totalQNum">30</span></div></div>
+        <div class="question-text" id="questionText"></div><div class="options-grid" id="optionsContainer"></div>
+        <div class="nav-buttons"><button id="prevBtn" class="nav-btn">← 上一题</button><button id="nextBtn" class="nav-btn primary">下一题 →</button></div>
+    </div>
+
+    <!-- 结果页 -->
+    <div id="resultPage" class="page-card hidden"></div>
+</div>
+
+<script>
+    // ================= 30道题目（科学覆盖九种体质）=================
+    const QUESTIONS = [
+        { text: "您容易疲乏无力，休息后也难以恢复？", type: "气虚", scores: [0,1,2,3] },
+        { text: "您稍微活动就气喘吁吁、出汗？", type: "气虚", scores: [0,1,2,3] },
+        { text: "您说话声音低弱，中气不足？", type: "气虚", scores: [0,1,2,3] },
+        { text: "您比别人容易感冒，且病程较长？", type: "气虚", scores: [0,1,2,3] },
+        { text: "您食欲不振，饭后腹胀？", type: "气虚", scores: [0,1,2,3] },
+        { text: "您手脚冰凉，冬天尤其严重？", type: "阳虚", scores: [0,1,2,3] },
+        { text: "您比常人怕冷，穿衣服较多？", type: "阳虚", scores: [0,1,2,3] },
+        { text: "您吃凉东西容易腹泻或腹部不适？", type: "阳虚", scores: [0,1,2,3] },
+        { text: "您感觉腰膝酸冷，热敷舒适？", type: "阳虚", scores: [0,1,2,3] },
+        { text: "您夜尿多，小便清长？", type: "阳虚", scores: [0,1,2,3] },
+        { text: "您手心、脚心发热，或心中烦热？", type: "阴虚", scores: [0,1,2,3] },
+        { text: "您经常口干咽燥，想喝冷饮？", type: "阴虚", scores: [0,1,2,3] },
+        { text: "您眼睛干涩，皮肤干燥？", type: "阴虚", scores: [0,1,2,3] },
+        { text: "您有午后潮热或夜间盗汗？", type: "阴虚", scores: [0,1,2,3] },
+        { text: "您大便干结，排便困难？", type: "阴虚", scores: [0,1,2,3] },
+        { text: "您感觉身体沉重，像有重物压着？", type: "痰湿", scores: [0,1,2,3] },
+        { text: "您的腹部肥满松软，大腹便便？", type: "痰湿", scores: [0,1,2,3] },
+        { text: "您总觉得喉咙有痰，咳不完？", type: "痰湿", scores: [0,1,2,3] },
+        { text: "您大便粘滞，冲不干净？", type: "痰湿", scores: [0,1,2,3] },
+        { text: "您面部或鼻翼爱出油，易长痘？", type: "湿热", scores: [0,1,2,3] },
+        { text: "您经常口苦口臭，小便黄？", type: "湿热", scores: [0,1,2,3] },
+        { text: "您大便黏腻臭秽，肛门灼热？", type: "湿热", scores: [0,1,2,3] },
+        { text: "您的口唇颜色偏暗，或唇周青紫？", type: "血瘀", scores: [0,1,2,3] },
+        { text: "您身上容易出瘀斑，伤口愈合慢？", type: "血瘀", scores: [0,1,2,3] },
+        { text: "您有固定部位刺痛（如头部、胸胁、小腹）？", type: "血瘀", scores: [0,1,2,3] },
+        { text: "您经常闷闷不乐，情绪低沉？", type: "气郁", scores: [0,1,2,3] },
+        { text: "您感觉胸胁或乳房胀痛？", type: "气郁", scores: [0,1,2,3] },
+        { text: "您爱叹气，或咽喉有异物感？", type: "气郁", scores: [0,1,2,3] },
+        { text: "您容易过敏（如皮肤瘙痒、打喷嚏、流涕）？", type: "特禀", scores: [0,1,2,3] },
+        { text: "您因季节或接触某些东西就起荨麻疹/湿疹？", type: "特禀", scores: [0,1,2,3] }
+    ];
+    const TOTAL_QS = QUESTIONS.length;
+    let userGender = "", userAge = 30;
+    let userAnswers = new Array(TOTAL_QS).fill(null);
+    let currentIndex = 0;
+
+    // DOM
+    const coverPage = document.getElementById('coverPage'), infoPage = document.getElementById('infoPage'), quizPage = document.getElementById('quizPage'), resultPage = document.getElementById('resultPage');
+    const startBtn = document.getElementById('startBtn'), infoNextBtn = document.getElementById('infoNextBtn'), prevBtn = document.getElementById('prevBtn'), nextBtn = document.getElementById('nextBtn');
+    const questionText = document.getElementById('questionText'), optionsContainer = document.getElementById('optionsContainer'), progressFill = document.getElementById('progressFill'), currentQNumSpan = document.getElementById('currentQNum'), totalQNumSpan = document.getElementById('totalQNum');
+    totalQNumSpan.innerText = TOTAL_QS;
+
+    function showToast(msg) { const t = document.createElement('div'); t.className = 'warning-toast'; t.innerText = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1500); }
+    function renderCurrent() {
+        const q = QUESTIONS[currentIndex];
+        questionText.innerText = q.text;
+        const labels = ["没有", "偶尔", "经常", "总是"];
+        optionsContainer.innerHTML = '';
+        for (let i=0;i<labels.length;i++) {
+            const btn = document.createElement('div');
+            btn.className = 'opt-btn';
+            if (userAnswers[currentIndex] === i) btn.classList.add('active');
+            btn.innerText = labels[i];
+            btn.addEventListener('click', () => { userAnswers[currentIndex] = i; renderCurrent(); });
+            optionsContainer.appendChild(btn);
+        }
+        const answered = userAnswers.filter(a => a !== null).length;
+        progressFill.style.width = `${(answered / TOTAL_QS) * 100}%`;
+        currentQNumSpan.innerText = currentIndex+1;
+    }
+    function goPrev() { if (currentIndex > 0) { currentIndex--; renderCurrent(); } }
+    function goNext() {
+        if (userAnswers[currentIndex] === null) { showToast('请选择一个选项后再继续'); return; }
+        if (currentIndex < TOTAL_QS-1) { currentIndex++; renderCurrent(); } 
+        else { computeAndShowResult(); }
+    }
+
+    // 体质判定：转化分≥40为偏颇，平和需各偏颇<30且平和分≥60
+    function computeConstitution() {
+        let raw = { "气虚":0,"阳虚":0,"阴虚":0,"痰湿":0,"湿热":0,"血瘀":0,"气郁":0,"特禀":0,"平和":0 };
+        let maxRaw = { "气虚":0,"阳虚":0,"阴虚":0,"痰湿":0,"湿热":0,"血瘀":0,"气郁":0,"特禀":0,"平和":0 };
+        for (let i=0;i<TOTAL_QS;i++) {
+            const q = QUESTIONS[i];
+            const score = q.scores[userAnswers[i]] || 0;
+            raw[q.type] += score;
+            maxRaw[q.type] += 3;
+        }
+        let trans = {};
+        for (let t of Object.keys(raw)) trans[t] = maxRaw[t]===0 ? 0 : (raw[t]/maxRaw[t])*100;
+        let biased = ["气虚","阳虚","阴虚","痰湿","湿热","血瘀","气郁","特禀"].filter(t => trans[t] >= 40);
+        let isPeace = (trans["平和"] >= 60) && biased.every(t => trans[t] < 30);
+        let main = "";
+        if (isPeace && biased.length===0) main = "平和质";
+        else if (biased.length>0) main = biased.reduce((a,b) => trans[a]>trans[b] ? a : b) + "质";
+        else main = Object.keys(trans).reduce((a,b) => trans[a]>trans[b] ? a : b) === "平和" ? "平和质" : Object.keys(trans).reduce((a,b) => trans[a]>trans[b] ? a : b) + "质";
+        return { main, trans };
+    }
+
+    function getProductAdvice(constitution, trans, gender, age) {
+        const pmap = {
+            "气虚质":{ name:"红参饮", effect:"补气养血，增强精力", desc:"红参+大枣+枸杞，温补不上火" },
+            "阳虚质":{ name:"红参饮", effect:"温阳驱寒，补火助阳", desc:"配合生姜红糖，提升代谢" },
+            "阴虚质":{ name:"火火清", effect:"降火解腻，滋阴润燥", desc:"百合玉竹桑叶，清虚火" },
+            "痰湿质":{ name:"祛湿饮", effect:"健脾祛湿，轻身消脂", desc:"茯苓薏苡仁陈皮，化湿浊" },
+            "湿热质":{ name:"火火清 + 祛湿饮", effect:"清热+祛湿双效", desc:"火火清降内热，祛湿饮排湿浊" },
+            "血瘀质":{ name:"逍遥饮", effect:"疏肝活血，化瘀通络", desc:"玫瑰桃仁佛手" },
+            "气郁质":{ name:"逍遥饮", effect:"疏肝解郁，调畅气机", desc:"缓解焦虑胸闷" },
+            "特禀质":{ name:"红参饮", effect:"益气固表，抗敏强身", desc:"调节免疫" },
+            "平和质":{ name:"无需特别产品", effect:"保持平衡", desc:"可定期饮用祛湿饮或红参饮" }
+        };
+        let base = pmap[constitution] || pmap["平和质"];
+        let extra = "";
+        if (constitution !== "湿热质" && trans["湿热"] >= 35) extra += `<span class="product-tag">🔥 兼夹湿热：搭配火火清</span>`;
+        if (constitution !== "气虚质" && trans["气虚"] >= 35) extra += `<span class="product-tag">💪 兼夹气虚：搭配红参饮</span>`;
+        if (constitution !== "痰湿质" && trans["痰湿"] >= 35) extra += `<span class="product-tag">💧 兼夹痰湿：搭配祛湿饮</span>`;
+        if (constitution !== "气郁质" && trans["气郁"] >= 35) extra += `<span class="product-tag">🍃 兼夹气郁：搭配逍遥饮</span>`;
+        if (age < 15) extra += `<span class="product-tag">🧒 儿童健脾祛湿可选「童壮壮」</span>`;
+        else if (age >= 25 && trans["湿热"]>30) extra += `<span class="product-tag">🔥 成人降火解腻：火火清</span>`;
+        return { base, extra };
+    }
+
+    function getLifestyle(constitution) {
+        const map = {
+            "气虚质":{ diet:"常吃山药、黄芪炖鸡、大枣", emotion:"避免过劳，静坐冥想", exercise:"太极、八段锦" },
+            "阳虚质":{ diet:"生姜、桂圆、韭菜、羊肉", emotion:"多晒太阳，听激昂音乐", exercise:"晨练散步、站桩" },
+            "阴虚质":{ diet:"百合银耳羹、雪梨、黑芝麻", emotion:"静养心神，避免急躁", exercise:"瑜伽、游泳" },
+            "痰湿质":{ diet:"薏米赤小豆粥、冬瓜、白萝卜", emotion:"避免久坐，多户外", exercise:"快走、慢跑出汗" },
+            "湿热质":{ diet:"绿豆、苦瓜、芹菜、黄瓜", emotion:"控制脾气，培养耐心", exercise:"高强度间歇、羽毛球" },
+            "血瘀质":{ diet:"山楂、黑木耳、玫瑰花茶", emotion:"多社交、跳舞", exercise:"瑜伽、拉伸" },
+            "气郁质":{ diet:"佛手、陈皮、薄荷", emotion:"多倾诉，发展爱好", exercise:"团体运动" },
+            "特禀质":{ diet:"避开过敏原，黄芪白术汤", emotion:"避免紧张", exercise:"温和运动" },
+            "平和质":{ diet:"五谷均衡，时令蔬菜", emotion:"保持积极心态", exercise:"每日快走" }
+        };
+        return map[constitution] || map["平和质"];
+    }
+
+    function computeAndShowResult() {
+        const { main, trans } = computeConstitution();
+        const lifestyle = getLifestyle(main);
+        const product = getProductAdvice(main, trans, userGender, userAge);
+        const healthDesc = { "气虚质":"元气不足，疲乏气短","阳虚质":"畏寒肢冷，腰膝酸冷","阴虚质":"口干咽燥，潮热盗汗","痰湿质":"体胖腹满，身重苔腻","湿热质":"面油口苦，大便黏臭","血瘀质":"肤色晦暗，瘀斑刺痛","气郁质":"情绪抑郁，胸胁胀痛","特禀质":"易过敏，打喷嚏皮疹","平和质":"阴阳平衡，精力旺盛" };
+        const bodyHtml = healthDesc[main] || "综合调理";
+        let personalNote = "";
+        if (userAge >= 45 && userGender === "female") personalNote = "· 围绝经期注意滋阴养血，配合逍遥饮。";
+        else if (userAge >= 35 && userGender === "female") personalNote = "· 育龄期关注气血，红参饮+逍遥饮有助经前调理。";
+        else if (userGender === "male" && userAge >= 40) personalNote = "· 中年男性注意肾阳与痰湿，红参饮+祛湿饮增强代谢。";
+
+        const resultHTML = `
+            <div class="result-card">
+                <div class="result-title">🌿 ${main}</div>
+                <div class="result-section"><h4>📖 健康特征 & 形体</h4><p>${bodyHtml}</p></div>
+                <div class="result-section">
+                    <h4>🍃 专属产品搭子</h4>
+                    <div><span class="product-tag">✨ 核心：${product.base.name}</span> ${product.base.effect}<br>${product.base.desc}</div>
+                    ${product.extra ? `<div style="margin-top:12px;">${product.extra}</div>` : ''}
+                    <div style="margin-top:12px; background:#f5e9db; border-radius: 24px; padding: 10px; font-size:0.85rem;">💡 儿童健脾祛湿可选 <strong>童壮壮</strong>；成人降火解腻 <strong>火火清</strong>。${personalNote ? `<div>${personalNote}</div>` : ''}</div>
+                </div>
+                <div class="result-section"><h4>🥗 食疗建议</h4><p>${lifestyle.diet}</p></div>
+                <div class="result-section"><h4>🧘 情志调养</h4><p>${lifestyle.emotion}</p></div>
+                <div class="result-section"><h4>🏃 运动方案</h4><p>${lifestyle.exercise}</p></div>
+                <button id="restartBtn" class="btn-start" style="margin-top:20px;">🔄 重新自测</button>
+            </div>
+        `;
+        resultPage.innerHTML = resultHTML;
+        coverPage.classList.add('hidden'); infoPage.classList.add('hidden'); quizPage.classList.add('hidden'); resultPage.classList.remove('hidden');
+        document.getElementById('restartBtn')?.addEventListener('click', () => {
+            userAnswers.fill(null); currentIndex = 0; userGender=""; userAge=30;
+            document.querySelectorAll('input[name="gender"]').forEach(r => r.checked = false);
+            document.getElementById('ageInput').value = 30;
+            coverPage.classList.remove('hidden'); infoPage.classList.add('hidden'); quizPage.classList.add('hidden'); resultPage.classList.add('hidden');
+        });
+    }
+
+    startBtn.addEventListener('click', () => { coverPage.classList.add('hidden'); infoPage.classList.remove('hidden'); });
+    infoNextBtn.addEventListener('click', () => {
+        const g = document.querySelector('input[name="gender"]:checked');
+        if (!g) { showToast('请选择性别'); return; }
+        const age = parseInt(document.getElementById('ageInput').value);
+        if (isNaN(age) || age<18 || age>100) { showToast('请输入有效年龄（18-100）'); return; }
+        userGender = g.value; userAge = age;
+        infoPage.classList.add('hidden'); quizPage.classList.remove('hidden'); renderCurrent();
+    });
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+    quizPage.classList.add('hidden'); resultPage.classList.add('hidden'); infoPage.classList.add('hidden');
+</script>
+</body>
+</html>
